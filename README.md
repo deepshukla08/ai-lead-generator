@@ -10,7 +10,19 @@ It is not an email generator. The intelligence comes from holding **two** models
 world at once — *what we sell* and *what this prospect needs* — and deciding whether a
 real opportunity exists between them.
 
-**Status:** Phase 1 — foundation. No business logic yet.
+**Status:** core flow works end to end with real data: company documents and website
+→ cited knowledge → prospects (pasted URLs or CSV) → research of their site → evidence-based
+fit score → email draft → Critic check → human approve / edit / reject.
+
+Not built yet: sending email, inbox and replies, web-search discovery, contact discovery,
+campaigns, embeddings/RAG, and **authentication** (the sign-in screen accepts anything and the
+API, including `/api/v1/internal/*`, is open, so run it on localhost only).
+
+How the claims stay honest: every knowledge item and research fact carries a verbatim quote that
+is checked against the source text in code, and dropped if it is not there. The fit score is
+computed in code from criteria that each need a verified fact. The Critic blocks a draft (and a
+human edit) that uses numbers or claims the evidence does not contain. Fetched pages are treated
+as untrusted: instruction-like lines are removed and the rest is fenced as data.
 
 ---
 
@@ -49,7 +61,33 @@ Full reasoning, the multi-tenancy upgrade path, and per-agent design:
 
 ---
 
-## Quick start
+## Run locally without Docker (demo)
+
+Needs Postgres 16+ with pgvector, Redis, `uv`, Node 22+. Uses fictional companies served from `demo/`.
+
+```bash
+uv venv -p 3.12 .venv
+VIRTUAL_ENV=.venv uv pip install -e packages/shared -e "apps/api[dev]" -e "apps/worker[dev]" -e "apps/ai-service[dev]"
+(cd apps/frontend && npm install)
+
+# KEY_ENV_FILE: any env file that defines GEMINI_API_KEY (loaded only into ai-service)
+DATA_DIR=/tmp/agentsdr-demo KEY_ENV_FILE=path/to/.env scripts/run-local.sh start
+DATA_DIR=/tmp/agentsdr-demo scripts/run-local.sh stop
+```
+
+Open http://127.0.0.1:3010, sign in with anything, onboard with website
+`http://relaydesk.localhost:4100/` and `demo/documents/relaydesk-case-study-lakeview.pdf`, then on
+Leads paste `http://harborsmile.localhost:4101/`, `http://northsidephysio.localhost:4102/`,
+`http://quarryfreight.localhost:4103/`. Model: `LLM_MODEL` (default `gemini-3.5-flash-lite`);
+`LLM_PROVIDER=fake` runs without a key. Responses are cached in Redis and calls are spaced to stay
+inside free-tier limits. `FETCH_ALLOW_LOOPBACK=true` (set by the script, honoured only when
+`ENVIRONMENT=local`) lets the crawler read the local demo sites; the SSRF guard is otherwise unchanged.
+
+Tests (need a Postgres at `DATABASE_URL`):
+`cd apps/api && ../../.venv/bin/pytest`, `cd apps/worker && ../../.venv/bin/pytest`,
+`cd apps/ai-service && LLM_PROVIDER=fake ../../.venv/bin/pytest`.
+
+## Quick start (Docker)
 
 Prerequisites: Docker Desktop, Node 22.13+, Git.
 
