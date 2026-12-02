@@ -22,11 +22,11 @@ export function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger className="hover:bg-accent/60 flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors">
         <div className="bg-muted flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium">
-          DS
+          NL
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm">Deep Shukla</p>
-          <p className="text-muted-foreground truncate text-xs">Owner</p>
+          <p className="truncate text-sm">Nextloop</p>
+          <p className="text-muted-foreground truncate text-xs">Demo workspace</p>
         </div>
       </DropdownMenuTrigger>
 
@@ -34,8 +34,8 @@ export function UserMenu() {
         {/* Base UI requires a Group around a GroupLabel. */}
         <DropdownMenuGroup>
           <DropdownMenuLabel className="font-normal">
-            <p className="text-sm">Deep Shukla</p>
-            <p className="text-muted-foreground text-xs">Demo account — no authentication</p>
+            <p className="text-sm">Nextloop</p>
+            <p className="text-muted-foreground text-xs">Demo workspace — no authentication</p>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

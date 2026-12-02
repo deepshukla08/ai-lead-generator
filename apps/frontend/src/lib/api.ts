@@ -52,3 +52,10 @@ export async function uploadFile<T>(path: string, file: File, kind: string): Pro
   if (!response.ok) throw await toError(response, "POST", path);
   return response.json() as Promise<T>;
 }
+
+/** Multipart POST of an arbitrary form (CSV import). */
+export async function uploadForm<T>(path: string, form: FormData): Promise<T> {
+  const response = await fetch(`${BASE_URL}/api/v1${path}`, { method: "POST", body: form });
+  if (!response.ok) throw await toError(response, "POST", path);
+  return response.json() as Promise<T>;
+}

@@ -65,3 +65,31 @@ def client(tmp_path):
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+class FakeQueue:
+    """Records jobs instead of talking to Redis."""
+
+    def __init__(self) -> None:
+        self.jobs: list[tuple[str, tuple, dict]] = []
+
+    async def enqueue_job(self, name, *args, **kwargs):
+        self.jobs.append((name, args, kwargs))
+
+        class Job:
+            job_id = f"job-{len(self.jobs)}"
+
+        return Job()
+
+
+@pytest.fixture(autouse=True)
+def queue(monkeypatch) -> FakeQueue:
+    from app.core import queue as queue_module
+
+    fake = FakeQueue()
+
+    async def get_fake_queue():
+        return fake
+
+    monkeypatch.setattr(queue_module, "get_queue", get_fake_queue)
+    return fake

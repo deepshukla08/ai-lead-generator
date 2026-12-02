@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { FileText, Globe, Loader2, Quote } from "lucide-react";
 import Link from "next/link";
 
 import { CompanyEditor } from "@/components/company-editor";
@@ -10,22 +10,14 @@ import { ScrapeButton } from "@/components/scrape-button";
 import { SourceRow } from "@/components/source-row";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { MOCK_PRODUCT_KNOWLEDGE } from "@/lib/mock";
-import type { ProductKnowledge } from "@/lib/types";
+import type { KnowledgeCategory } from "@/lib/types";
 import { useActiveCompany } from "@/lib/use-company";
 
-const SECTIONS: { key: keyof ProductKnowledge; label: string }[] = [
-  { key: "products", label: "Products" },
-  { key: "services", label: "Services" },
-  { key: "features", label: "Features" },
-  { key: "benefits", label: "Benefits" },
-  { key: "pain_points", label: "Customer pain points" },
-  { key: "industries", label: "Industries served" },
-  { key: "company_sizes", label: "Company sizes served" },
-  { key: "differentiators", label: "Differentiators" },
-  { key: "competitors", label: "Competitors" },
-  { key: "use_cases", label: "Use cases" },
-  { key: "value_props", label: "Value propositions" },
+const SECTIONS: { key: KnowledgeCategory; label: string; hint: string }[] = [
+  { key: "what_we_sell", label: "What we sell", hint: "Products and services" },
+  { key: "ideal_customer", label: "Ideal customer", hint: "Who it is for" },
+  { key: "proof_points", label: "Proof points", hint: "Results the AI may cite" },
+  { key: "differentiators", label: "Differentiators", hint: "Why choose us" },
 ];
 
 export default function KnowledgePage() {
@@ -50,10 +42,9 @@ export default function KnowledgePage() {
     );
   }
 
-  // The agent has not run yet, so show the shape it will produce rather than a
-  // blank page. Clearly labelled — this is not their data.
-  const extracted = Object.keys(profile.product_knowledge).length > 0;
-  const knowledge = extracted ? profile.product_knowledge : MOCK_PRODUCT_KNOWLEDGE;
+  const knowledge = profile.product_knowledge;
+  const stats = knowledge.stats;
+  const analyzing = profile.status === "analyzing";
 
   return (
     <>
@@ -127,47 +118,75 @@ export default function KnowledgePage() {
         </section>
 
         <section>
-          <div className="mb-3 flex items-center gap-3">
+          <div className="mb-3 flex flex-wrap items-center gap-3">
             <h2 className="font-medium">Extracted knowledge</h2>
-            {!extracted && (
-              <Badge variant="outline" className="font-normal">
-                preview — the Knowledge Agent runs in Phase 3
-              </Badge>
+            {analyzing && (
+              <span className="text-muted-foreground flex items-center gap-1.5 text-sm">
+                <Loader2 className="size-3.5 animate-spin" /> Reading your sources…
+              </span>
+            )}
+            {stats && !analyzing && (
+              <span className="text-muted-foreground text-sm">
+                {stats.kept} facts, each checked word-for-word against its source
+                {stats.dropped_unverified > 0 &&
+                  ` · ${stats.dropped_unverified} unverifiable dropped`}
+                {stats.injection_lines_removed > 0 &&
+                  ` · ${stats.injection_lines_removed} suspicious lines ignored`}
+              </span>
             )}
           </div>
+          {knowledge.error && !analyzing && (
+            <p className="mb-3 text-sm text-red-700 dark:text-red-300">
+              Last run failed: {knowledge.error}
+            </p>
+          )}
+          {!stats && !analyzing && (
+            <p className="text-muted-foreground rounded-lg border border-dashed p-6 text-sm">
+              Nothing extracted yet. Add a document or read your website above.
+            </p>
+          )}
           <div className="grid gap-4 md:grid-cols-2">
-            {SECTIONS.map(({ key, label }) => {
-              const values = knowledge[key] as string[] | undefined;
-              if (!values?.length) return null;
+            {SECTIONS.map(({ key, label, hint }) => {
+              const items = knowledge[key] ?? [];
+              if (!stats) return null;
               return (
                 <div key={key} className="rounded-lg border p-4">
-                  <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                    {label}
-                  </p>
-                  <ul className="mt-2 space-y-1">
-                    {values.map((value) => (
-                      <li key={value} className="text-sm">
-                        {value}
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-sm font-medium">{label}</p>
+                    <p className="text-muted-foreground text-xs">{hint}</p>
+                  </div>
+                  {items.length === 0 ? (
+                    <p className="text-muted-foreground mt-3 text-sm italic">
+                      Nothing in your sources supports this yet.
+                    </p>
+                  ) : (
+                    <ul className="mt-3 space-y-3">
+                      {items.map((item) => (
+                        <li key={item.text} className="text-sm">
+                          <p>{item.text}</p>
+                          <p className="text-muted-foreground mt-1 flex items-start gap-1.5 text-xs">
+                            <Quote className="mt-0.5 size-3 shrink-0" />
+                            <span>
+                              <span className="italic">&ldquo;{item.quote}&rdquo;</span>
+                              <span className="ml-1.5 inline-flex items-center gap-1 whitespace-nowrap">
+                                {item.source_url ? (
+                                  <Globe className="size-3" />
+                                ) : (
+                                  <FileText className="size-3" />
+                                )}
+                                {item.source_url
+                                  ? item.source_url.replace(/^https?:\/\//, "")
+                                  : item.source_title}
+                              </span>
+                            </span>
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               );
             })}
-            {knowledge.success_stories?.length ? (
-              <div className="rounded-lg border p-4 md:col-span-2">
-                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                  Customer success stories
-                </p>
-                <ul className="mt-2 space-y-1">
-                  {knowledge.success_stories.map((story) => (
-                    <li key={story.customer} className="text-sm">
-                      <span className="font-medium">{story.customer}</span> — {story.outcome}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
           </div>
         </section>
       </div>

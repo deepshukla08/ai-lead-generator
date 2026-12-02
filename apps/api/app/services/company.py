@@ -17,6 +17,7 @@ from app.models.company import CompanyProfile, KnowledgeSource
 from app.models.enums import KnowledgeSourceKind, KnowledgeSourceStatus
 from app.schemas.company import CompanyProfileCreate, CompanyProfileUpdate
 from app.services.storage import Storage, build_key
+from app.services.text_extract import ExtractionFailed, extract_text
 
 log = get_logger(__name__)
 
@@ -152,7 +153,8 @@ async def add_knowledge_source(
         kind=kind.value,
         size_bytes=len(data),
     )
-    # TODO(phase-3): enqueue the parse + embed job here.
+    # The route enqueues processing after the transaction commits, so the
+    # worker never races a row that does not exist yet.
     return source
 
 
@@ -175,11 +177,16 @@ async def get_knowledge_source(
 
 
 async def read_source_content(storage: Storage, source: KnowledgeSource) -> str:
-    """Text of a stored source. Binary formats stay unreadable until Phase 3 parses them."""
+    """Readable text of a stored source: the file itself for text, extracted for PDF/Office."""
     if not source.storage_key:
         return ""
     data = await storage.read(source.storage_key)
-    return data.decode("utf-8", errors="replace")
+    try:
+        return extract_text(
+            data, mime_type=source.mime_type, filename=source.original_filename, min_chars=0
+        )
+    except ExtractionFailed as exc:
+        return f"(no readable text: {exc})"
 
 
 async def update_source_content(

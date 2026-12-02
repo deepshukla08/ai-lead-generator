@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   // Stop Next from regenerating AGENTS.md / CLAUDE.md on every dev start.
   agentRules: false,
+  // No floating dev badge over the UI.
+  devIndicators: false,
 };
 
 export default nextConfig;

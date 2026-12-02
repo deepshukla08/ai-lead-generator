@@ -48,6 +48,13 @@ export default function OnboardingPage() {
       for (const [kind, file] of Object.entries(files)) {
         if (file) await uploadFile(`/companies/${profile.id}/knowledge-sources`, file, kind);
       }
+      // Reading the website runs in the background; its pages arrive as sources.
+      if (profile.website) {
+        await api(`/companies/${profile.id}/scrape`, {
+          method: "POST",
+          body: JSON.stringify({ max_pages: 8 }),
+        });
+      }
       return profile;
     },
     onSuccess: async (profile) => {
@@ -83,7 +90,7 @@ export default function OnboardingPage() {
       >
         <div className="space-y-2">
           <Label htmlFor="name">Company name</Label>
-          <Input id="name" name="name" required placeholder="Acme Robotics" />
+          <Input id="name" name="name" required placeholder="Your company" />
         </div>
 
         <div className="space-y-2">
