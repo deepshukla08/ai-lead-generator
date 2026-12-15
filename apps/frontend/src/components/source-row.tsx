@@ -26,8 +26,8 @@ const STATUS_TONE: Record<KnowledgeSourceStatus, string> = {
 };
 
 const STATUS_LABEL: Record<KnowledgeSourceStatus, string> = {
-  pending: "queued",
-  parsing: "parsing",
+  pending: "processing…",
+  parsing: "processing…",
   ready: "in knowledge base",
   failed: "failed",
 };
@@ -58,14 +58,19 @@ export function SourceRow({ source, companyId }: { source: KnowledgeSource; comp
         <p className="truncate text-sm">{source.original_filename ?? source.source_url}</p>
         <p className="text-muted-foreground truncate text-xs">
           <span className="capitalize">{source.kind.replace("_", " ")}</span> ·{" "}
-          {source.size_bytes ? `${Math.round(source.size_bytes / 1024)} KB` : "—"} ·{" "}
+          {source.size_bytes
+            ? `${Math.max(1, Math.round(source.size_bytes / 1024))} KB`
+            : "—"} ·{" "}
           {source.source_url ?? new Date(source.created_at).toLocaleDateString()}
         </p>
       </div>
 
-      <span className={`text-xs ${STATUS_TONE[source.status]}`}>{STATUS_LABEL[source.status]}</span>
+      <span className={`text-xs ${STATUS_TONE[source.status]}`} title={source.error ?? undefined}>
+        {STATUS_LABEL[source.status]}
+        {source.status === "failed" && source.error ? `: ${source.error}` : ""}
+      </span>
 
-      {/* Only text sources are readable until Phase 3 parses PDFs and decks. */}
+      {/* Text sources are editable in place; PDFs and decks are re-uploaded instead. */}
       {source.mime_type?.startsWith("text/") && (
         <Button
           variant="ghost"

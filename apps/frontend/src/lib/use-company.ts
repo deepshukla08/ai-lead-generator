@@ -13,9 +13,14 @@ export function useCompanies() {
     queryFn: () => api<CompanyProfile[]>("/companies"),
     // Scraped pages arrive one at a time from the worker, so the source list
     // has to refresh without the user reloading.
-    // ponytail: dumb polling. Swap for SSE when there is more live state than
-    // a source list.
-    refetchInterval: 10_000,
+    // Poll fast while the worker is processing, slowly otherwise. Swap for SSE
+    // when there is more live state than this.
+    refetchInterval: (query) => {
+      const busy = query.state.data?.some(
+        (c) => c.status === "analyzing" || c.sources?.some((s) => s.status === "pending"),
+      );
+      return busy ? 2_000 : 10_000;
+    },
   });
 }
 
@@ -47,7 +52,7 @@ export function useUploadKnowledgeSource(companyId: string) {
       uploadFile<KnowledgeSource>(`/companies/${companyId}/knowledge-sources`, file, kind),
     onSuccess: async (source) => {
       await queryClient.invalidateQueries({ queryKey: ["companies"] });
-      toast.success(`${source.original_filename} uploaded — queued for parsing`);
+      toast.success(`${source.original_filename} uploaded — processing`);
     },
     onError: (error: Error) => toast.error(error.message),
   });

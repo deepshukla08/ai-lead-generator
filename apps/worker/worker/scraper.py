@@ -146,11 +146,13 @@ async def publish_pages(api_url: str, company_id: str, pages: list[tuple[str, st
     published = 0
     async with httpx.AsyncClient(timeout=httpx.Timeout(30.0)) as client:
         for url, text in pages:
-            filename = f"{urlparse(url).path.strip('/').replace('/', '-') or 'homepage'}.txt"
+            path = urlparse(url).path.strip("/").removesuffix(".html").removesuffix(".htm")
+            filename = f"{path.replace('/', '-') or 'homepage'}.txt"
             try:
                 response = await client.post(
                     f"{api_url}/api/v1/companies/{company_id}/knowledge-sources",
-                    data={"kind": "website", "source_url": url},
+                    # process=false: the job enqueues one knowledge pass at the end.
+                    data={"kind": "website", "source_url": url, "process": "false"},
                     files={"file": (filename, text.encode("utf-8"), "text/plain")},
                 )
                 response.raise_for_status()

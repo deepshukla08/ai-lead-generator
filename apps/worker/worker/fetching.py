@@ -24,12 +24,26 @@ class UnsafeUrl(Exception):
     """The URL resolves somewhere a server-side fetcher must not go."""
 
 
-def assert_public_http_url(url: str) -> None:
+def loopback_allowed() -> bool:
+    """Dev-only escape hatch for fictional demo sites served on this machine.
+
+    Needs FETCH_ALLOW_LOOPBACK=true *and* ENVIRONMENT=local. It opens loopback
+    only: private ranges, link-local (cloud metadata) and the rest stay closed.
+    """
+    from worker.config import get_settings
+
+    settings = get_settings()
+    return settings.fetch_allow_loopback and settings.is_local
+
+
+def assert_public_http_url(url: str, *, allow_loopback: bool | None = None) -> None:
     """Reject anything that is not a public http(s) address.
 
     Resolves the hostname first: `http://localhost.evil.com` can resolve to
     127.0.0.1, so checking the literal string is not enough.
     """
+    if allow_loopback is None:
+        allow_loopback = loopback_allowed()
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https"):
         raise UnsafeUrl(f"unsupported scheme: {parsed.scheme!r}")
@@ -43,6 +57,8 @@ def assert_public_http_url(url: str) -> None:
 
     for info in infos:
         address = ipaddress.ip_address(info[4][0])
+        if allow_loopback and address.is_loopback:
+            continue
         if (
             address.is_private
             or address.is_loopback

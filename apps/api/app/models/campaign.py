@@ -26,6 +26,13 @@ from app.models.prospect import ProspectCompany
 class Campaign(UUIDPrimaryKey, WorkspaceScoped, Timestamped, Base):
     __tablename__ = "campaigns"
 
+    # Which of the workspace's companies is selling. Nullable so campaigns
+    # created before this column existed stay valid.
+    company_profile_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("company_profiles.id", ondelete="CASCADE"),
+        index=True,
+    )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     goal: Mapped[str | None] = mapped_column(Text)
     status: Mapped[CampaignStatus] = mapped_column(

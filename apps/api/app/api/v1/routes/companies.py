@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 
 from app.api.deps import SessionDep, SettingsDep, StorageDep
-from app.core.queue import get_queue
+from app.core.queue import enqueue_knowledge, get_queue
 from app.models.enums import KnowledgeSourceKind
 from app.schemas.company import (
     CompanyProfileCreate,
@@ -87,6 +87,8 @@ async def upload_knowledge_source(
     kind: Annotated[KnowledgeSourceKind, Form()],
     file: Annotated[UploadFile, File()],
     source_url: Annotated[str | None, Form()] = None,
+    # The crawler sends false and queues one pass for the whole site instead.
+    process: Annotated[bool, Form()] = True,
 ) -> KnowledgeSourceRead:
     profile = await service.get_profile(session, profile_id, workspace_id=settings.workspace_id)
     if profile is None:
@@ -121,7 +123,11 @@ async def upload_knowledge_source(
         data=data,
         source_url=source_url,
     )
-    return KnowledgeSourceRead.model_validate(source)
+    result = KnowledgeSourceRead.model_validate(source)
+    if process:
+        await session.commit()
+        await enqueue_knowledge(profile.id)
+    return result
 
 
 @router.post(
@@ -193,7 +199,10 @@ async def update_knowledge_source_content(
     if source is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "knowledge source not found")
     updated = await service.update_source_content(session, storage, source, payload.content)
-    return KnowledgeSourceRead.model_validate(updated)
+    result = KnowledgeSourceRead.model_validate(updated)
+    await session.commit()
+    await enqueue_knowledge(profile_id)
+    return result
 
 
 @router.delete(
@@ -215,6 +224,9 @@ async def delete_knowledge_source(
     if source is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "knowledge source not found")
     await service.delete_knowledge_source(session, storage, source)
+    # Knowledge cited from the deleted source must not survive it.
+    await session.commit()
+    await enqueue_knowledge(profile_id)
 
 
 @router.get("/{profile_id}/knowledge-sources", response_model=list[KnowledgeSourceRead])

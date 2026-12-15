@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, CheckSquare, LayoutDashboard, MessageSquare, Rocket, Users } from "lucide-react";
+import { BookOpen, CheckSquare, LayoutDashboard, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -8,11 +8,9 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/chat", label: "Chat", icon: MessageSquare },
-  { href: "/campaigns", label: "Campaigns", icon: Rocket },
+  { href: "/knowledge", label: "Company Knowledge", icon: BookOpen },
   { href: "/leads", label: "Leads", icon: Users },
   { href: "/approvals", label: "Approvals", icon: CheckSquare },
-  { href: "/knowledge", label: "Company Knowledge", icon: BookOpen },
 ] as const;
 
 export function AppNav() {
