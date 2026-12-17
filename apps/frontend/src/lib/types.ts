@@ -22,7 +22,7 @@ export interface KnowledgeSource {
 }
 
 /** One extracted fact, with the verbatim quote that was checked against its source. */
-export interface KnowledgeItem {
+interface KnowledgeItem {
   text: string;
   quote: string;
   source_id: string;
@@ -85,7 +85,7 @@ export interface ProspectCompany {
   last_researched_at: string | null;
 }
 
-export interface Fact {
+interface Fact {
   id: string;
   text: string;
   quote: string;

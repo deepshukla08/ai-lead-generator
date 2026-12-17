@@ -7,7 +7,7 @@ import { api, uploadFile } from "@/lib/api";
 import { useSession } from "@/lib/store";
 import type { CompanyProfile, KnowledgeSource, KnowledgeSourceKind } from "@/lib/types";
 
-export function useCompanies() {
+function useCompanies() {
   return useQuery({
     queryKey: ["companies"],
     queryFn: () => api<CompanyProfile[]>("/companies"),
