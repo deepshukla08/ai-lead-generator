@@ -87,7 +87,6 @@ class Research(UUIDPrimaryKey, WorkspaceScoped, Timestamped, Base):
     sources: Mapped[list[Any]] = mapped_column(nullable=False, server_default=text("'[]'::jsonb"))
 
     model: Mapped[str | None] = mapped_column(String(128))
-    langfuse_trace_id: Mapped[str | None] = mapped_column(String(128))
 
     prospect_company: Mapped[ProspectCompany] = relationship(back_populates="research")
 

@@ -21,11 +21,10 @@ Four deployables, plus three pieces of infrastructure.
 |---|---|---|---|
 | `frontend` | TypeScript | Chat UI, lead explorer, approval queue | `api` (REST/SSE) |
 | `api` | Python | HTTP contract, Postgres, file storage, job enqueue | Postgres, Redis, `ai-service` |
-| `ai-service` | Python | LangGraph agents, prompts, tools, RAG, LLM providers | Postgres (vectors), Langfuse, external APIs |
+| `ai-service` | Python | LangGraph agents, prompts, tools, RAG, LLM providers | Postgres (vectors), external APIs |
 | `worker` | Python | Long-running jobs | Redis, `ai-service` (HTTP), Postgres |
 | Postgres 16 + pgvector | — | Relational data **and** embeddings | — |
 | Redis 7 | — | Job queue, and later a cache | — |
-| Langfuse v2 | — | Traces, cost, latency for every LLM call | Postgres |
 
 ### Why `api` and `ai-service` are separate processes
 
@@ -52,9 +51,7 @@ writes go through the API. When multi-tenancy arrives, the change lands in one s
 
 ## 3. Data
 
-**One Postgres instance, two databases.** `agentsdr` for the product, `langfuse` for
-observability. Langfuse v2 was chosen over v3 deliberately: v3 requires ClickHouse, MinIO
-and its own Redis, which triples local resource use for a feature we consume, not operate.
+**One Postgres instance, one database.** `agentsdr` holds the product data and the embeddings.
 
 **pgvector, not a separate vector database.** Every retrieval in this product is filtered
 by relational facts — this company's knowledge base, this campaign, this industry. In a
@@ -133,9 +130,8 @@ valid, useful answer and the Critic enforces it.
 
 ## 7. Observability
 
-Langfuse traces every agent, prompt, LLM call, tool call, latency, cost, retry and error.
-This is instrumentation from day one, not something bolted on after a bad demo. When a
-lead is scored 91 and the user asks why, the trace is the answer.
+Every service writes structured logs (structlog): readable in the terminal locally, JSON
+elsewhere. LLM tracing (prompts, tokens, cost per call) is not built yet.
 
 ## 8. Local development
 
@@ -152,7 +148,6 @@ code does not re-run `pip install`.
 | Decision | Alternative | Reason |
 |---|---|---|
 | pgvector | Pinecone / Qdrant | Filtered retrieval, one transaction, one system |
-| Langfuse v2 | Langfuse v3 | v3 needs ClickHouse + MinIO for no local benefit |
 | ARQ | Celery | Async-native, Redis-only, a fraction of the config |
 | HTTP worker → ai-service | Shared imports | One-way dependency, independent deploys |
 | Local embeddings | OpenAI embeddings | Free, private, no rate limit |
@@ -171,7 +166,7 @@ code does not re-run `pip install`.
 
 | Phase | Delivers |
 |---|---|
-| **1 ✅** | Foundation: services, Docker, Postgres + pgvector, Redis, Langfuse, health path |
+| **1 ✅** | Foundation: services, Docker, Postgres + pgvector, Redis, health path |
 | **2 ✅** | 15-table schema, Alembic migrations, storage abstraction, onboarding API |
 | **2b ✅** | Website scraper (worker + queue), knowledge CRUD, email thread/message schema |
 | 3 | Knowledge pipeline: parse → chunk → embed → retrieve. Business Understanding Agent |

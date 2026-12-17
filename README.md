@@ -40,7 +40,6 @@ flowchart LR
 
     API --> PG[("PostgreSQL<br/>+ pgvector")]
     AI --> PG
-    AI -.traces.-> LF["Langfuse :3001"]
     API --> FS["Storage<br/>(local → S3)"]
 ```
 
@@ -93,10 +92,8 @@ Prerequisites: Docker Desktop, Node 22.13+, Git.
 
 ```bash
 cp .env.example .env
-# fill in the three Langfuse secrets:
-#   openssl rand -hex 32   (run it three times)
 
-docker compose up --build          # postgres, redis, langfuse, api, ai-service, worker
+docker compose up --build          # postgres, redis, api, ai-service, worker
 
 cd apps/frontend
 cp .env.local.example .env.local
@@ -110,7 +107,6 @@ npm run dev
 | API docs | http://localhost:8000/docs |
 | API readiness | http://localhost:8000/api/v1/health/ready |
 | AI service | http://localhost:8001/health |
-| Langfuse | http://localhost:3001 |
 
 The home page polls the API's readiness endpoint. If Postgres and Redis both read `ok`,
 the whole stack is wired correctly.
@@ -128,11 +124,11 @@ ai-lead-generator/
 ├── apps/
 │   ├── frontend/      Next.js 16 · TypeScript · Tailwind v4 · shadcn/ui · TanStack Query
 │   ├── api/           FastAPI · SQLAlchemy 2 (async) · Alembic · owns the database
-│   ├── ai-service/    LangGraph · LangChain · pgvector RAG · Langfuse
+│   ├── ai-service/    LangGraph · LangChain · pgvector RAG
 │   └── worker/        ARQ background jobs
 ├── packages/
 │   └── shared/        Settings base + structured logging, used by all three Python apps
-├── infra/postgres/    First-boot SQL (pgvector extension, langfuse database)
+├── infra/postgres/    First-boot SQL (pgvector extension)
 ├── docs/              Architecture and decisions
 ├── storage/           Uploaded files (git-ignored; S3 later)
 └── docker-compose.yml
@@ -175,7 +171,7 @@ docker compose logs -f api ai-service worker
 ## Stack
 
 Next.js · TypeScript · Tailwind · shadcn/ui · TanStack Query · Zustand · FastAPI · Python 3.12 ·
-LangGraph · LangChain · PostgreSQL + pgvector · Redis + ARQ · SQLAlchemy · Langfuse ·
+LangGraph · LangChain · PostgreSQL + pgvector · Redis + ARQ · SQLAlchemy ·
 `all-MiniLM-L6-v2` local embeddings · Gemini / Groq / OpenRouter · Gmail SMTP / Resend
 
 Everything runs free locally.
