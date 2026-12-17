@@ -1,8 +1,7 @@
 """What the system did, at two altitudes.
 
 `agent_execution` is operational: it lets us resume a graph, retry a failed
-node, and show "Researching..." in the UI. Deep detail — every prompt, token
-and tool call — lives in Langfuse; `langfuse_trace_id` is the join.
+node, and show "Researching..." in the UI.
 
 `timeline_event` is the customer-facing story of a lead. Different audience,
 different retention, different table.
@@ -56,7 +55,6 @@ class AgentExecution(UUIDPrimaryKey, WorkspaceScoped, Timestamped, Base):
     error: Mapped[str | None] = mapped_column(Text)
     retry_count: Mapped[int] = mapped_column(nullable=False, server_default=text("0"))
 
-    langfuse_trace_id: Mapped[str | None] = mapped_column(String(128))
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

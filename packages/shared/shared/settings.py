@@ -24,14 +24,6 @@ class BaseServiceSettings(BaseSettings):
     database_url: str = "postgresql+asyncpg://agentsdr:agentsdr@localhost:5432/agentsdr"
     redis_url: str = "redis://localhost:6379/0"
 
-    langfuse_host: str = "http://localhost:3001"
-    langfuse_public_key: str = ""
-    langfuse_secret_key: str = ""
-
     @property
     def is_local(self) -> bool:
         return self.environment == "local"
-
-    @property
-    def langfuse_enabled(self) -> bool:
-        return bool(self.langfuse_public_key and self.langfuse_secret_key)
